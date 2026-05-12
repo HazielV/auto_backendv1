@@ -1,0 +1,473 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model asistencia_general {
+  id                                                    String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  inscripcion_id                                        String          @db.Uuid
+  clase_teorica_id                                      String?         @db.Uuid
+  clase_practica_id                                     String?         @db.Uuid
+  estado_id                                             String          @db.Uuid
+  estado_academico_id                                   String          @db.Uuid
+  es_reprogramado                                       Int             @default(0)
+  created_at                                            DateTime        @default(now()) @db.Timestamp(6)
+  updated_at                                            DateTime        @default(now()) @db.Timestamp(6)
+  clase_practica                                        clase_practica? @relation(fields: [clase_practica_id], references: [id], onDelete: Cascade)
+  clase_teorica                                         clase_teorica?  @relation(fields: [clase_teorica_id], references: [id], onDelete: Cascade)
+  estado_asistencia_general_estado_academico_idToestado estado          @relation("asistencia_general_estado_academico_idToestado", fields: [estado_academico_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estado_asistencia_general_estado_idToestado           estado          @relation("asistencia_general_estado_idToestado", fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inscripcion                                           inscripcion     @relation(fields: [inscripcion_id], references: [id], onDelete: Cascade)
+}
+
+model aula {
+  id                String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre            String
+  capacidad         Int
+  sucursal_id       String              @db.Uuid
+  estado_id         String              @db.Uuid
+  created_at        DateTime            @default(now()) @db.Timestamp(6)
+  updated_at        DateTime            @default(now()) @db.Timestamp(6)
+  estado            estado              @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sucursal          sucursal            @relation(fields: [sucursal_id], references: [id])
+  clase_teorica     clase_teorica[]
+  horario_plantilla horario_plantilla[]
+}
+
+model avance_clase {
+  id                String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  tema_id           String          @db.Uuid
+  estado_id         String          @db.Uuid
+  clase_teorica_id  String?         @db.Uuid
+  clase_practica_id String?         @db.Uuid
+  created_at        DateTime        @default(now()) @db.Timestamp(6)
+  clase_practica    clase_practica? @relation(fields: [clase_practica_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  clase_teorica     clase_teorica?  @relation(fields: [clase_teorica_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  estado            estado          @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tema              tema            @relation(fields: [tema_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model catalogo {
+  id                                                          String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre                                                      String
+  categoria                                                   String?
+  descripcion                                                 String?
+  examen_programado                                           examen_programado[]
+  horario_plantilla_horario_plantilla_dia_semana_idTocatalogo horario_plantilla[] @relation("horario_plantilla_dia_semana_idTocatalogo")
+  horario_plantilla_horario_plantilla_tipo_clase_idTocatalogo horario_plantilla[] @relation("horario_plantilla_tipo_clase_idTocatalogo")
+  pago                                                        pago[]
+  persona_persona_sexo_idTocatalogo                           persona[]           @relation("persona_sexo_idTocatalogo")
+  persona_persona_tipo_documento_idTocatalogo                 persona[]           @relation("persona_tipo_documento_idTocatalogo")
+  tema                                                        tema[]
+}
+
+model clase_practica {
+  id                                                String               @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  inscripcion_id                                    String               @db.Uuid
+  instructor_id                                     String?              @db.Uuid
+  vehiculo_id                                       String?              @db.Uuid
+  fecha_exacta                                      String
+  hora_inicio                                       String
+  hora_fin                                          String
+  estado_academico_id                               String               @db.Uuid
+  estado_id                                         String               @db.Uuid
+  created_at                                        DateTime             @default(now()) @db.Timestamp(6)
+  updated_at                                        DateTime             @default(now()) @db.Timestamp(6)
+  asistencia_general                                asistencia_general[]
+  avance_clase                                      avance_clase[]
+  estado_clase_practica_estado_academico_idToestado estado               @relation("clase_practica_estado_academico_idToestado", fields: [estado_academico_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estado_clase_practica_estado_idToestado           estado               @relation("clase_practica_estado_idToestado", fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inscripcion                                       inscripcion          @relation(fields: [inscripcion_id], references: [id], onDelete: Cascade)
+  instructor                                        instructor?          @relation(fields: [instructor_id], references: [id], onDelete: Restrict)
+  vehiculo                                          vehiculo?            @relation(fields: [vehiculo_id], references: [id], onDelete: Restrict)
+}
+
+model clase_teorica {
+  id                                               String               @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  horario_plantilla_id                             String?              @db.Uuid
+  aula_id                                          String               @db.Uuid
+  curso_id                                         String               @db.Uuid
+  fecha_exacta                                     String
+  hora_inicio                                      String
+  hora_fin                                         String
+  estado_academico_id                              String               @db.Uuid
+  estado_id                                        String               @db.Uuid
+  created_at                                       DateTime             @default(now()) @db.Timestamp(6)
+  updated_at                                       DateTime             @default(now()) @db.Timestamp(6)
+  asistencia_general                               asistencia_general[]
+  avance_clase                                     avance_clase[]
+  aula                                             aula                 @relation(fields: [aula_id], references: [id])
+  curso                                            curso                @relation(fields: [curso_id], references: [id])
+  estado_clase_teorica_estado_academico_idToestado estado               @relation("clase_teorica_estado_academico_idToestado", fields: [estado_academico_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estado_clase_teorica_estado_idToestado           estado               @relation("clase_teorica_estado_idToestado", fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  horario_plantilla                                horario_plantilla?   @relation(fields: [horario_plantilla_id], references: [id], onDelete: Restrict)
+}
+
+model curso {
+  id                  String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre_curso        String
+  precio_base         Float               @db.Real
+  horas_teoricas_req  Int                 @default(0)
+  horas_practicas_req Int                 @default(0)
+  gestion_id          String              @db.Uuid
+  sucursal_id         String              @db.Uuid
+  estado_id           String              @db.Uuid
+  created_at          DateTime            @default(now()) @db.Timestamp(6)
+  updated_at          DateTime            @default(now()) @db.Timestamp(6)
+  clase_teorica       clase_teorica[]
+  estado              estado              @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  gestion             gestion             @relation(fields: [gestion_id], references: [id])
+  sucursal            sucursal            @relation(fields: [sucursal_id], references: [id])
+  examen_programado   examen_programado[]
+  horario_plantilla   horario_plantilla[]
+  inscripcion         inscripcion[]
+  tema                tema[]
+}
+
+model estado {
+  id                                                                      String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre                                                                  String
+  categoria                                                               String?
+  descripcion                                                             String?
+  asistencia_general_asistencia_general_estado_academico_idToestado       asistencia_general[]    @relation("asistencia_general_estado_academico_idToestado")
+  asistencia_general_asistencia_general_estado_idToestado                 asistencia_general[]    @relation("asistencia_general_estado_idToestado")
+  aula                                                                    aula[]
+  avance_clase                                                            avance_clase[]
+  clase_practica_clase_practica_estado_academico_idToestado               clase_practica[]        @relation("clase_practica_estado_academico_idToestado")
+  clase_practica_clase_practica_estado_idToestado                         clase_practica[]        @relation("clase_practica_estado_idToestado")
+  clase_teorica_clase_teorica_estado_academico_idToestado                 clase_teorica[]         @relation("clase_teorica_estado_academico_idToestado")
+  clase_teorica_clase_teorica_estado_idToestado                           clase_teorica[]         @relation("clase_teorica_estado_idToestado")
+  curso                                                                   curso[]
+  estudiante                                                              estudiante[]
+  evaluacion_estudiante_evaluacion_estudiante_estado_academico_idToestado evaluacion_estudiante[] @relation("evaluacion_estudiante_estado_academico_idToestado")
+  evaluacion_estudiante_evaluacion_estudiante_estado_idToestado           evaluacion_estudiante[] @relation("evaluacion_estudiante_estado_idToestado")
+  examen_programado                                                       examen_programado[]
+  gestion_gestion_estado_gestion_idToestado                               gestion[]               @relation("gestion_estado_gestion_idToestado")
+  gestion_gestion_estado_idToestado                                       gestion[]               @relation("gestion_estado_idToestado")
+  horario_plantilla                                                       horario_plantilla[]
+  inscripcion_inscripcion_estado_idToestado                               inscripcion[]           @relation("inscripcion_estado_idToestado")
+  inscripcion_inscripcion_estado_inscripcion_idToestado                   inscripcion[]           @relation("inscripcion_estado_inscripcion_idToestado")
+  instructor                                                              instructor[]
+  menu                                                                    menu[]
+  pago                                                                    pago[]
+  permiso                                                                 permiso[]
+  persona                                                                 persona[]
+  recurso                                                                 recurso[]
+  rol                                                                     rol[]
+  roles_menus                                                             roles_menus[]
+  roles_recursos                                                          roles_recursos[]
+  sucursal                                                                sucursal[]
+  tema                                                                    tema[]
+  usuario                                                                 usuario[]
+  usuarios_roles                                                          usuarios_roles[]
+  vehiculo_vehiculo_estado_idToestado                                     vehiculo[]              @relation("vehiculo_estado_idToestado")
+  vehiculo_vehiculo_estado_operativo_idToestado                           vehiculo[]              @relation("vehiculo_estado_operativo_idToestado")
+}
+
+model estudiante {
+  id             String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  persona_id     String        @unique(map: "estudiante_persona_id_unique") @db.Uuid
+  codigo_interno String?       @unique(map: "estudiante_codigo_interno_unique")
+  estado_id      String        @db.Uuid
+  created_at     DateTime      @default(now()) @db.Timestamp(6)
+  updated_at     DateTime      @default(now()) @db.Timestamp(6)
+  estado         estado        @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  persona        persona       @relation(fields: [persona_id], references: [id])
+  inscripcion    inscripcion[]
+}
+
+model evaluacion_estudiante {
+  id                                                       String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  examen_programado_id                                     String            @db.Uuid
+  inscripcion_id                                           String            @db.Uuid
+  nota                                                     Float?            @db.Real
+  observaciones                                            String?
+  estado_id                                                String            @db.Uuid
+  estado_academico_id                                      String            @db.Uuid
+  fecha_calificacion                                       DateTime          @default(now()) @db.Timestamp(6)
+  estado_evaluacion_estudiante_estado_academico_idToestado estado            @relation("evaluacion_estudiante_estado_academico_idToestado", fields: [estado_academico_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estado_evaluacion_estudiante_estado_idToestado           estado            @relation("evaluacion_estudiante_estado_idToestado", fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  examen_programado                                        examen_programado @relation(fields: [examen_programado_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  inscripcion                                              inscripcion       @relation(fields: [inscripcion_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([examen_programado_id, inscripcion_id], map: "evaluacion_unica_key")
+}
+
+model examen_programado {
+  id                    String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  curso_id              String                  @db.Uuid
+  titulo                String
+  tipo_examen_id        String                  @db.Uuid
+  fecha_exacta          String
+  estado_id             String                  @db.Uuid
+  created_at            DateTime                @default(now()) @db.Timestamp(6)
+  evaluacion_estudiante evaluacion_estudiante[]
+  curso                 curso                   @relation(fields: [curso_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  estado                estado                  @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  catalogo              catalogo                @relation(fields: [tipo_examen_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model gestion {
+  id                                       String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre                                   String
+  fecha_inicio                             String
+  fecha_fin                                String
+  estado_gestion_id                        String        @db.Uuid
+  estado_id                                String        @db.Uuid
+  created_at                               DateTime      @default(now()) @db.Timestamp(6)
+  updated_at                               DateTime      @default(now()) @db.Timestamp(6)
+  curso                                    curso[]
+  estado_gestion_estado_gestion_idToestado estado        @relation("gestion_estado_gestion_idToestado", fields: [estado_gestion_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estado_gestion_estado_idToestado         estado        @relation("gestion_estado_idToestado", fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inscripcion                              inscripcion[]
+}
+
+model horario_plantilla {
+  id                                                 String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre                                             String
+  dia_semana_id                                      String          @db.Uuid
+  tipo_clase_id                                      String          @db.Uuid
+  hora_inicio                                        String
+  hora_fin                                           String
+  instructor_id                                      String?         @db.Uuid
+  aula_id                                            String?         @db.Uuid
+  curso_id                                           String          @db.Uuid
+  estado_id                                          String          @db.Uuid
+  created_at                                         DateTime        @default(now()) @db.Timestamp(6)
+  updated_at                                         DateTime        @default(now()) @db.Timestamp(6)
+  clase_teorica                                      clase_teorica[]
+  aula                                               aula?           @relation(fields: [aula_id], references: [id])
+  curso                                              curso           @relation(fields: [curso_id], references: [id], onDelete: Cascade)
+  catalogo_horario_plantilla_dia_semana_idTocatalogo catalogo        @relation("horario_plantilla_dia_semana_idTocatalogo", fields: [dia_semana_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estado                                             estado          @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  instructor                                         instructor?     @relation(fields: [instructor_id], references: [id])
+  catalogo_horario_plantilla_tipo_clase_idTocatalogo catalogo        @relation("horario_plantilla_tipo_clase_idTocatalogo", fields: [tipo_clase_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inscripcion                                        inscripcion[]
+}
+
+model inscripcion {
+  id                                               String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  estudiante_id                                    String                  @db.Uuid
+  curso_id                                         String                  @db.Uuid
+  gestion_id                                       String                  @db.Uuid
+  precio_pactado                                   Float                   @db.Real
+  fecha_inicio                                     String                  @default("2026-01-01")
+  fecha_fin                                        String                  @default("2026-12-31")
+  horario_plantilla_id                             String                  @db.Uuid
+  fecha_inscripcion                                DateTime                @default(now()) @db.Timestamp(6)
+  estado_inscripcion_id                            String                  @db.Uuid
+  estado_id                                        String                  @db.Uuid
+  created_at                                       DateTime                @default(now()) @db.Timestamp(6)
+  updated_at                                       DateTime                @default(now()) @db.Timestamp(6)
+  asistencia_general                               asistencia_general[]
+  clase_practica                                   clase_practica[]
+  evaluacion_estudiante                            evaluacion_estudiante[]
+  curso                                            curso                   @relation(fields: [curso_id], references: [id])
+  estado_inscripcion_estado_idToestado             estado                  @relation("inscripcion_estado_idToestado", fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estado_inscripcion_estado_inscripcion_idToestado estado                  @relation("inscripcion_estado_inscripcion_idToestado", fields: [estado_inscripcion_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estudiante                                       estudiante              @relation(fields: [estudiante_id], references: [id])
+  gestion                                          gestion                 @relation(fields: [gestion_id], references: [id])
+  horario_plantilla                                horario_plantilla       @relation(fields: [horario_plantilla_id], references: [id])
+  pago                                             pago[]
+}
+
+model instructor {
+  id                    String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  persona_id            String              @unique(map: "instructor_persona_id_unique") @db.Uuid
+  nro_licencia          String              @unique(map: "instructor_nro_licencia_unique")
+  disponibilidad_activa Int                 @default(1)
+  estado_id             String              @db.Uuid
+  created_at            DateTime            @default(now()) @db.Timestamp(6)
+  updated_at            DateTime            @default(now()) @db.Timestamp(6)
+  clase_practica        clase_practica[]
+  horario_plantilla     horario_plantilla[]
+  estado                estado              @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  persona               persona             @relation(fields: [persona_id], references: [id])
+}
+
+model menu {
+  id          String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre      String
+  ruta        String        @unique
+  icono       String?
+  orden       Int           @default(0)
+  padre_id    String?       @db.Uuid
+  recurso_id  String?       @db.Uuid
+  estado_id   String        @db.Uuid
+  estado      estado        @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  menu        menu?         @relation("menuTomenu", fields: [padre_id], references: [id], onDelete: Cascade)
+  other_menu  menu[]        @relation("menuTomenu")
+  recurso     recurso?      @relation(fields: [recurso_id], references: [id])
+  roles_menus roles_menus[]
+}
+
+model pago {
+  id             String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  inscripcion_id String      @db.Uuid
+  monto_pagado   Float       @db.Real
+  fecha_pago     DateTime    @default(now()) @db.Timestamp(6)
+  metodo_pago_id String      @db.Uuid
+  estado_id      String      @db.Uuid
+  created_at     DateTime    @default(now()) @db.Timestamp(6)
+  updated_at     DateTime    @default(now()) @db.Timestamp(6)
+  estado         estado      @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inscripcion    inscripcion @relation(fields: [inscripcion_id], references: [id], onDelete: Cascade)
+  catalogo       catalogo    @relation(fields: [metodo_pago_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model permiso {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre      String   @unique
+  valor       Int      @unique
+  descripcion String?
+  estado_id   String   @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamp(6)
+  updated_at  DateTime @default(now()) @db.Timestamp(6)
+  estado      estado   @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model persona {
+  id                                           String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombres                                      String
+  primer_apellido                              String
+  segundo_apellido                             String?
+  nro_documento                                Int         @unique
+  nro_celular                                  Int
+  email                                        String      @unique
+  sexo_id                                      String      @db.Uuid
+  tipo_documento_id                            String      @db.Uuid
+  fecha_nacimiento                             String
+  direccion                                    String?
+  estado_id                                    String      @db.Uuid
+  created_at                                   DateTime    @default(now()) @db.Timestamp(6)
+  updated_at                                   DateTime    @default(now()) @db.Timestamp(6)
+  estudiante                                   estudiante?
+  instructor                                   instructor?
+  estado                                       estado      @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  catalogo_persona_sexo_idTocatalogo           catalogo    @relation("persona_sexo_idTocatalogo", fields: [sexo_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  catalogo_persona_tipo_documento_idTocatalogo catalogo    @relation("persona_tipo_documento_idTocatalogo", fields: [tipo_documento_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  usuario                                      usuario?
+}
+
+model recurso {
+  id             String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre         String
+  ruta           String           @unique
+  estado_id      String           @db.Uuid
+  created_at     DateTime         @default(now()) @db.Timestamp(6)
+  updated_at     DateTime         @default(now()) @db.Timestamp(6)
+  menu           menu[]
+  estado         estado           @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  roles_recursos roles_recursos[]
+}
+
+model rol {
+  id             String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre         String           @unique
+  descripcion    String?
+  estado_id      String           @db.Uuid
+  estado         estado           @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  roles_menus    roles_menus[]
+  roles_recursos roles_recursos[]
+  usuarios_roles usuarios_roles[]
+}
+
+model roles_menus {
+  id        String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  rol_id    String @db.Uuid
+  menu_id   String @db.Uuid
+  permisos  Int    @default(1)
+  estado_id String @db.Uuid
+  estado    estado @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  menu      menu   @relation(fields: [menu_id], references: [id], onDelete: Cascade)
+  rol       rol    @relation(fields: [rol_id], references: [id], onDelete: Cascade)
+
+  @@unique([rol_id, menu_id], map: "roles_menus_key")
+}
+
+model roles_recursos {
+  id         String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  rol_id     String  @db.Uuid
+  recurso_id String  @db.Uuid
+  permisos   Int     @default(1)
+  estado_id  String  @db.Uuid
+  estado     estado  @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  recurso    recurso @relation(fields: [recurso_id], references: [id], onDelete: Cascade)
+  rol        rol     @relation(fields: [rol_id], references: [id], onDelete: Cascade)
+
+  @@unique([recurso_id, rol_id], map: "roles_recursos_key")
+}
+
+model sucursal {
+  id         String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre     String
+  direccion  String
+  estado_id  String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  updated_at DateTime @default(now()) @db.Timestamp(6)
+  aula       aula[]
+  curso      curso[]
+  estado     estado   @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model tema {
+  id           String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  curso_id     String         @db.Uuid
+  titulo       String
+  tipo_tema_id String         @db.Uuid
+  orden        Int?           @default(0)
+  estado_id    String         @db.Uuid
+  avance_clase avance_clase[]
+  curso        curso          @relation(fields: [curso_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  estado       estado         @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  catalogo     catalogo       @relation(fields: [tipo_tema_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model usuario {
+  id             String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  username       String           @unique
+  password       String
+  persona_id     String           @unique @db.Uuid
+  estado_id      String           @db.Uuid
+  created_at     DateTime         @default(now()) @db.Timestamp(6)
+  updated_at     DateTime         @default(now()) @db.Timestamp(6)
+  estado         estado           @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  persona        persona          @relation(fields: [persona_id], references: [id])
+  usuarios_roles usuarios_roles[]
+}
+
+model usuarios_roles {
+  id          String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  usuario_id  String    @db.Uuid
+  rol_id      String    @db.Uuid
+  asignado_el DateTime? @default(now()) @db.Timestamp(6)
+  estado_id   String    @db.Uuid
+  estado      estado    @relation(fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rol         rol       @relation(fields: [rol_id], references: [id], onDelete: Cascade)
+  usuario     usuario   @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  @@unique([usuario_id, rol_id])
+}
+
+model vehiculo {
+  id                                          String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  placa                                       String           @unique(map: "vehiculo_placa_unique")
+  marca                                       String
+  estado_operativo_id                         String           @db.Uuid
+  estado_id                                   String           @db.Uuid
+  created_at                                  DateTime         @default(now()) @db.Timestamp(6)
+  updated_at                                  DateTime         @default(now()) @db.Timestamp(6)
+  clase_practica                              clase_practica[]
+  estado_vehiculo_estado_idToestado           estado           @relation("vehiculo_estado_idToestado", fields: [estado_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  estado_vehiculo_estado_operativo_idToestado estado           @relation("vehiculo_estado_operativo_idToestado", fields: [estado_operativo_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model yjs_docs {
+  doc_id     String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  table_name String
+  state      String
+  dirty      Int    @default(0)
+}

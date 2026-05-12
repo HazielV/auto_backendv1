@@ -1,0 +1,182 @@
+
+model Persona {
+  id              Int      @id @default(autoincrement())
+  nombres         String
+  primerApellido  String
+  segundoApellido String?
+  fechaNacimiento DateTime
+  cedulaIdentidad String?  @unique
+  telefono        String?
+  genero          String? // Podría ser un Enum en el futuro: MASCULINO, FEMENINO
+
+  // Relaciones 1 a 1
+  usuario       Usuario?
+  paciente      Paciente?
+  personalSalud PersonalSalud?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Usuario {
+  id         Int     @id @default(autoincrement())
+  email      String  @unique
+  password   String // Guardar siempre el hash, no el texto plano
+  estaActivo Boolean @default(true)
+  personaId  Int     @unique // Relación 1 a 1
+
+  persona Persona         @relation(fields: [personaId], references: [id])
+  roles   RolesUsuarios[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ========= MODELOS DE PACIENTES Y ATENCIÓN =========
+
+model Paciente {
+  id        Int @id @default(autoincrement())
+  personaId Int @unique // Relación 1 a 1
+
+  persona     Persona      @relation(fields: [personaId], references: [id])
+  expedientes Expediente[]
+  citas       Cita[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Un Expediente agrupa un tratamiento o condición a largo plazo.
+model Expediente {
+  id          Int     @id @default(autoincrement())
+  pacienteId  Int
+  nombre      String // Ej: "Tratamiento de Ortodoncia", "Control de Diabetes"
+  descripcion String?
+  estaActivo  Boolean @default(true)
+
+  paciente   Paciente   @relation(fields: [pacienteId], references: [id])
+  atenciones Atencion[] // Un expediente tiene muchas atenciones
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Cita {
+  id              Int      @id @default(autoincrement())
+  pacienteId      Int
+  personalSaludId Int
+  fechaHora       DateTime
+  motivo          String?
+  estado          String   @default("PROGRAMADA") // PROGRAMADA, CANCELADA, REALIZADA
+
+  paciente      Paciente      @relation(fields: [pacienteId], references: [id])
+  personalSalud PersonalSalud @relation(fields: [personalSaludId], references: [id])
+  atencion      Atencion? // Una cita puede resultar en una atención
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// La Atención es el registro de lo que pasó en una Cita.
+model Atencion {
+  id           Int  @id @default(autoincrement())
+  citaId       Int  @unique
+  expedienteId Int? // Opcional: una atención puede o no pertenecer a un expediente
+
+  diagnostico  String
+  indicaciones String?
+
+  cita       Cita        @relation(fields: [citaId], references: [id])
+  expediente Expediente? @relation(fields: [expedienteId], references: [id])
+  examenes   Examen[]
+  recetas    Receta[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Examen {
+  id         Int     @id @default(autoincrement())
+  atencionId Int
+  nombre     String // Ej: "Radiografía Panorámica", "Análisis de Sangre"
+  resultado  String?
+
+  atencion Atencion @relation(fields: [atencionId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Receta {
+  id          Int    @id @default(autoincrement())
+  atencionId  Int
+  medicamento String
+  dosis       String
+  frecuencia  String
+  duracion    String
+
+  atencion Atencion @relation(fields: [atencionId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ========= MODELOS DE PERSONAL Y ROLES =========
+
+model PersonalSalud {
+  id           Int     @id @default(autoincrement())
+  personaId    Int     @unique
+  especialidad String
+  licencia     String?
+
+  persona Persona @relation(fields: [personaId], references: [id])
+  citas   Cita[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Rol {
+  id     Int    @id @default(autoincrement())
+  nombre String @unique // Ej: "ADMINISTRADOR", "DOCTOR", "RECEPCIONISTA"
+
+  usuarios RolesUsuarios[]
+  menus    RolesMenus[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Menu {
+  id     Int     @id @default(autoincrement())
+  nombre String // Ej: "Dashboard", "Gestión de Pacientes"
+  ruta   String  @unique // Ej: "/dashboard", "/pacientes"
+  icono  String?
+
+  roles RolesMenus[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- Tablas de Unión para relaciones N-a-N ---
+
+model RolesUsuarios {
+  usuarioId Int
+  rolId     Int
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  rol     Rol     @relation(fields: [rolId], references: [id])
+
+  @@id([usuarioId, rolId])
+}
+
+model RolesMenus {
+  rolId  Int
+  menuId Int
+
+  rol  Rol  @relation(fields: [rolId], references: [id])
+  menu Menu @relation(fields: [menuId], references: [id])
+
+  @@id([rolId, menuId])
+}
